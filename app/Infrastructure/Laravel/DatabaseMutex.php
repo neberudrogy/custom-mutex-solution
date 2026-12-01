@@ -27,7 +27,7 @@ final readonly class DatabaseMutex implements Mutex
 
         $acquired = $this->retryOnDeadlock(function () use ($key, $owner, $ttlSeconds): bool {
             $now = $this->databaseTimestamp();
-            $this->locksTable()->where('expires_at', '<', $now)->delete();
+            $this->locksTable()->where('lock_key', $key)->where('expires_at', '<', $now)->delete();
 
             return $this->locksTable()->insertOrIgnore(['lock_key' => $key, 'owner' => $owner, 'expires_at' => $now + $ttlSeconds]) === 1;
         });
@@ -38,6 +38,11 @@ final readonly class DatabaseMutex implements Mutex
     public function release(Lock $lock): void
     {
         $this->retryOnDeadlock(fn (): int => $this->locksTable()->where('lock_key', $lock->key)->where('owner', $lock->owner)->delete());
+    }
+
+    public function deleteExpiredLocks(): int
+    {
+        return $this->retryOnDeadlock(fn (): int => $this->locksTable()->where('expires_at', '<', $this->databaseTimestamp())->delete());
     }
 
     private function databaseTimestamp(): int

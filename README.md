@@ -30,7 +30,7 @@ Crontab of each server, after `php artisan migrate`:
 * * * * * cd /path/to/project && vendor/bin/crunz schedule:run >> /dev/null 2>&1
 ```
 
-Use one of the two lines. Tasks are in `app/Tasks/DemoTasks.php`.
+Use one of the two lines. Tasks are in `app/Tasks`.
 
 ## Tests
 
@@ -38,7 +38,7 @@ Use one of the two lines. Tasks are in `app/Tasks/DemoTasks.php`.
 
 | Area | Scenarios |
 |---|---|
-| Mutex (SQLite and Postgres) | second owner gets nothing, released or expired lock can be taken over, late owner cannot release the lock of its successor, TTL by the database clock, cleanup of expired locks, refused inside a transaction, database error, retried deadlock |
+| Mutex (SQLite and Postgres) | second owner gets nothing, released or expired lock can be taken over, late owner cannot release the lock of its successor, TTL by the database clock, daily cleanup of expired locks, refused inside a transaction, database error, retried deadlock |
 | Mutual exclusion (SQLite and Postgres) | 6 processes increment one counter, none is lost |
 | Task runner | success, failure, timeout, slot runs once, overlap skipped or allowed, every server, `--force`, locks unavailable, failed release, process that cannot start |
 | `scheduler:run-task` | exit code, one run per slot, unknown task, SIGTERM and SIGINT passed on to the task |
@@ -69,7 +69,7 @@ Exit codes: `0` succeeded or skipped, `124` timed out, `69` locks unavailable, o
 ## Decisions
 
 - Own mutex: Laravel's [releases locks without checking the owner](https://github.com/laravel/framework/blob/v13.44.1/src/Illuminate/Console/Scheduling/CacheEventMutex.php#L85) and expires after 24 h by default.
-- Locks are in the database, its clock decides when they expire.
+- Locks are in the database, its clock decides when they expire. Expired ones are deleted daily by the task `locks.delete-expired`.
 - If locks are unavailable, the task does not run.
 - `everyServer` turns off the slot lock, `allowOverlap` the overlap lock.
 

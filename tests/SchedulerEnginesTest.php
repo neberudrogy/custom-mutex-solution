@@ -60,6 +60,7 @@ final class SchedulerEnginesTest extends TestCase
         }
 
         self::assertStringContainsString("scheduler:run-task 'demo.slow'", $commands);
+        self::assertStringContainsString("scheduler:run-task 'locks.delete-expired'", $commands);
     }
 
     public function test_crunz_only_starts_run_task(): void

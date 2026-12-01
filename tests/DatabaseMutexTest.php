@@ -84,14 +84,24 @@ class DatabaseMutexTest extends TestCase
         self::assertStringStartsWith(php_uname('n').':'.getmypid().':', $this->acquireLock()->owner);
     }
 
-    public function test_expired_locks_are_cleaned_up(): void
+    public function test_acquiring_a_lock_leaves_other_expired_locks_alone(): void
     {
         $this->mutex->tryAcquire('old', 60);
         $this->expireLock('old');
 
         $this->mutex->tryAcquire('new', 60);
 
-        self::assertSame(['new'], DB::table('mutex_locks')->pluck('lock_key')->all());
+        self::assertSame(['new', 'old'], DB::table('mutex_locks')->orderBy('lock_key')->pluck('lock_key')->all());
+    }
+
+    public function test_only_expired_locks_are_deleted(): void
+    {
+        $this->mutex->tryAcquire('old', 60);
+        $this->expireLock('old');
+        $this->mutex->tryAcquire('live', 60);
+
+        self::assertSame(1, $this->mutex->deleteExpiredLocks());
+        self::assertSame(['live'], DB::table('mutex_locks')->pluck('lock_key')->all());
     }
 
     public function test_it_refuses_to_work_inside_a_transaction(): void
