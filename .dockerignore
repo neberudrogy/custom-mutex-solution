@@ -1,0 +1,12 @@
+.git
+.idea
+.vscode
+.env
+.phpunit.cache
+.phpunit.result.cache
+.deptrac.cache
+vendor
+database/*.sqlite*
+storage/logs/*.log
+Dockerfile
+compose.yaml

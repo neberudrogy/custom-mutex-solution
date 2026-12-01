@@ -1,0 +1,70 @@
+name: scheduler-demo
+
+x-app: &app
+  image: scheduler-demo
+  pull_policy: never
+  environment: &environment
+    APP_ENV: local
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_DATABASE: scheduler
+    DB_USERNAME: postgres
+    DB_PASSWORD: secret
+    CACHE_STORE: file
+    LOG_CHANNEL: single
+
+x-server: &server
+  <<: *app
+  init: true
+  entrypoint: [sh, docker/server.sh]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: scheduler
+    volumes:
+      - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+
+  migrate:
+    <<: *app
+    build: .
+    command: php artisan migrate --force
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  scheduler-a:
+    <<: *server
+    hostname: scheduler-a
+    command: php artisan schedule:work
+
+  scheduler-b:
+    <<: *server
+    hostname: scheduler-b
+    command: php artisan schedule:work
+
+  scheduler-crunz:
+    <<: *server
+    profiles: [crunz]
+    hostname: scheduler-crunz
+    command: crond -f -c /app/docker/crontabs
+
+  check:
+    build: .
+    profiles: [tools]
+    command: composer check
+    environment:
+      MUTEX_TEST_PGSQL_URL: "pgsql://postgres:secret@postgres/scheduler_test"
+    depends_on:
+      postgres:
+        condition: service_healthy

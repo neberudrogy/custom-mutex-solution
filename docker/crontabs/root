@@ -1,0 +1,1 @@
+* * * * * cd /app && php vendor/bin/crunz schedule:run > /proc/1/fd/1 2>&1

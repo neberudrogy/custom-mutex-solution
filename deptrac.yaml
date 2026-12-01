@@ -1,0 +1,18 @@
+deptrac:
+  paths: [./app]
+  layers:
+    - { name: Mutex, collectors: [{ type: classLike, value: '^App\\Mutex\\' }] }
+    - { name: Scheduler, collectors: [{ type: classLike, value: '^App\\Scheduler\\' }] }
+    - { name: LaravelAdapter, collectors: [{ type: classLike, value: '^App\\Infrastructure\\Laravel\\' }] }
+    - { name: CrunzAdapter, collectors: [{ type: classLike, value: '^App\\Infrastructure\\Crunz\\' }] }
+    - { name: Tasks, collectors: [{ type: classLike, value: '^App\\Tasks\\' }] }
+    - { name: Psr, collectors: [{ type: classLike, value: '^Psr\\Log\\' }] }
+    - { name: Cron, collectors: [{ type: classLike, value: '^Cron\\' }] }
+    - { name: Laravel, collectors: [{ type: classLike, value: '^(Illuminate|Symfony|Carbon)\\' }] }
+    - { name: Crunz, collectors: [{ type: classLike, value: '^Crunz\\' }] }
+  ruleset:
+    Mutex: ~
+    Scheduler: [Mutex, Psr, Cron]
+    LaravelAdapter: [Mutex, Scheduler, Tasks, Laravel]
+    CrunzAdapter: [Scheduler, Crunz]
+    Tasks: [Scheduler]

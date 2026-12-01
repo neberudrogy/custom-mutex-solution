@@ -1,0 +1,63 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "neberudrogy/custom-mutex-solution",
+    "type": "project",
+    "description": "Engine-agnostic scheduler and mutex with a Laravel implementation.",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.6",
+        "ext-pcntl": "*",
+        "ext-pdo": "*",
+        "crunzphp/crunz": "^3.9",
+        "dragonmantank/cron-expression": "^3.6",
+        "laravel/framework": "^13.44",
+        "psr/log": "^3.0",
+        "symfony/process": "^8.2"
+    },
+    "require-dev": {
+        "deptrac/deptrac": "^4.7",
+        "larastan/larastan": "^3.15",
+        "laravel/pint": "^1.32",
+        "phpunit/phpunit": "^13.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
+            "@php artisan package:discover --ansi"
+        ],
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "deptrac": "deptrac analyse --fail-on-uncovered --report-uncovered --no-progress",
+        "check": [
+            "@test",
+            "@analyse",
+            "@deptrac"
+        ]
+    },
+    "extra": {
+        "laravel": {
+            "dont-discover": []
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true,
+        "platform": {
+            "php": "8.6.0"
+        },
+        "process-timeout": 0
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
